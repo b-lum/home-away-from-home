@@ -137,8 +137,8 @@ export function buildRoom(scene) {
     g.add(w);
     return w;
   };
-  wall(D, x0, (z0 + z1) / 2, Math.PI / 2);      // left
-  wall(W, (x0 + x1) / 2, z0, 0);                // far
+  const leftWall = wall(D, x0, (z0 + z1) / 2, Math.PI / 2);      // left
+  const farWall = wall(W, (x0 + x1) / 2, z0, 0);                // far
   wall(W, (x0 + x1) / 2, z1, Math.PI);          // behind camera
 
   // right wall: big street windows
@@ -242,6 +242,8 @@ export function buildRoom(scene) {
 
   return {
     spots,
+    // objects that show an essay note on hover (see story.js `notes`)
+    inspectables: { walls: [leftWall, farWall], window: [glass] },
     setMood(name, renderer) { mood = MOODS[name]; dimAmt = 0; renderer.toneMappingExposure = mood.exposure; apply(); },
     setDim(a) { dimAmt = a; apply(); },
   };

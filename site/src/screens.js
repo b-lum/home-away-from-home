@@ -1,4 +1,4 @@
-import { trips } from './story.js';
+import { trips, mentorSide } from './story.js';
 
 const $ = (html) => {
   const t = document.createElement('template');
@@ -185,4 +185,158 @@ export async function storefront(root, visit, index) {
   el.classList.add('entering');
   await new Promise((r) => setTimeout(r, 700));
   return () => el.remove();
+}
+
+// ---------- His side: the mentor comparison (between visits 4 and 5) ----------
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SERIES = { you: { color: '#3354b8', name: 'me' }, mentor: { color: '#b8322a', name: 'my mentor' } };
+
+// Generic dish names only; these are not real restaurants.
+const PINS = [[255, 70, 'phở'], [300, 130, 'bánh mì'], [250, 210, 'bún bò'], [380, 180, 'phở'], [430, 300, 'cơm tấm'], [330, 320, 'phở'], [180, 300, 'bánh mì'], [500, 150, 'bún'], [470, 240, 'phở']];
+
+function closedMap() {
+  return `
+  <svg viewBox="0 0 600 420" class="map-svg" aria-label="San Diego in 2020: Vietnamese restaurants nearby, all closed">
+    <rect width="600" height="420" fill="#efe6d4"/>
+    <path d="M0 0 L104 0 C 96 60 120 90 112 140 C 104 190 132 230 124 290 C 118 340 140 380 136 420 L0 420 Z" fill="#cfe0e6"/>
+    <path d="M120 40 C 160 160 170 300 190 420" class="road"/>
+    <path d="M260 0 C 300 140 320 260 340 420" class="road"/>
+    <path d="M150 210 C 300 200 420 190 600 200" class="road"/>
+    <path d="M470 0 C 450 140 460 280 480 420" class="road"/>
+    <circle cx="160" cy="110" r="8" fill="#1d2547"/><text x="128" y="96" class="map-label">UCSD</text>
+    ${PINS.map(([x, y, name], i) => `
+      <g class="pin" data-i="${i}" transform="translate(${x},${y})">
+        <circle r="15" fill="#fff" stroke="#1f1d1b" stroke-width="2"/>
+        <text y="4" text-anchor="middle" class="pin-txt">${name.length > 3 ? '🍜' : '🍲'}</text>
+        <text y="30" text-anchor="middle" class="map-small">${name}</text>
+        <g class="stamp" transform="rotate(-14)"><rect x="-34" y="-12" width="68" height="22" rx="3" fill="none" stroke="#b8322a" stroke-width="2.5"/><text y="5" text-anchor="middle" class="stamp-txt">CLOSED</text></g>
+      </g>`).join('')}
+    <text x="580" y="404" text-anchor="end" class="map-small">2020 · no in-person class, nowhere to go</text>
+  </svg>`;
+}
+
+function chart() {
+  const W = 560, H = 400, L = 70, R = 20, T = 20, B = 60;
+  const x = (a) => L + a * (W - L - R), y = (p) => T + (1 - p) * (H - T - B);
+  const pts = mentorSide.points;
+  const pairs = [[0, 1], [2, 3]];
+  const quad = (tx, ty, text, anchor) => `<text x="${tx}" y="${ty}" text-anchor="${anchor}" class="quad">${text}</text>`;
+  return `
+  <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Presence versus access chart">
+    <defs>${Object.entries(SERIES).map(([k, s]) => `<marker id="arr-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${s.color}"/></marker>`).join('')}</defs>
+    <line x1="${x(0.5)}" y1="${T}" x2="${x(0.5)}" y2="${H - B}" class="grid"/>
+    <line x1="${L}" y1="${y(0.5)}" x2="${W - R}" y2="${y(0.5)}" class="grid"/>
+    <line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" class="axis"/>
+    <line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" class="axis"/>
+    ${quad(W - R - 6, T + 16, 'home, within reach', 'end')}
+    ${quad(L + 8, T + 16, 'here, but out of reach', 'start')}
+    ${quad(L + 8, H - B - 10, 'far and few', 'start')}
+    ${quad(W - R - 6, H - B - 10, 'reachable, but few', 'end')}
+    <text x="${(L + W - R) / 2}" y="${H - 22}" text-anchor="middle" class="ax-title">ACCESS → can you get there?</text>
+    <text x="${L - 10}" y="${H - B + 16}" text-anchor="end" class="ax-tick">none</text>
+    <text x="${W - R}" y="${H - B + 16}" text-anchor="end" class="ax-tick">easy</text>
+    <text transform="translate(22 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" class="ax-title">PRESENCE → are the places here?</text>
+    ${pairs.map(([a, b]) => {
+      const pa = pts[a], pb = pts[b], c = SERIES[pa.who].color;
+      return `<line class="move" data-pair="${a}" x1="${x(pa.access)}" y1="${y(pa.presence)}" x2="${x(pb.access)}" y2="${y(pb.presence)}" stroke="${c}" marker-end="url(#arr-${pa.who})"/>`;
+    }).join('')}
+    ${pts.map((p, i) => {
+      const s = SERIES[p.who], from = i % 2 === 1;
+      const lx = x(p.access) + (p.access > 0.6 ? -12 : 12), anchor = p.access > 0.6 ? 'end' : 'start';
+      return `
+      <g class="pt ${from ? 'later' : ''}" data-i="${i}">
+        <circle cx="${x(p.access)}" cy="${y(p.presence)}" r="22" class="hit"/>
+        <circle cx="${x(p.access)}" cy="${y(p.presence)}" r="7" fill="${from ? s.color : '#fbf8f0'}" stroke="${s.color}" stroke-width="2.5" class="dot"/>
+        <text x="${lx}" y="${y(p.presence) - 12}" text-anchor="${anchor}" class="pt-label">${esc(p.label)}</text>
+      </g>`;
+    }).join('')}
+  </svg>`;
+}
+
+export async function mentorSection(root, { openEssay } = {}) {
+  // Step 1: his San Diego, 2020
+  const m = mentorSide;
+  const el = $(`
+    <section class="screen map-screen mentor-screen">
+      <div class="map-wrap">${closedMap()}</div>
+      <aside class="map-side ticket">
+        <div class="t-row"><span>HIS SIDE</span><span>UCSD · CLASS OF 2020</span></div>
+        <div class="t-rule"></div>
+        <h2>His San Diego</h2>
+        <ul class="thoughts facts">${m.facts.map((f) => `<li>${esc(f.text)}${f.note ? ` <span class="fact-note">${esc(f.note)}</span>` : ''}</li>`).join('')}</ul>
+        <div class="t-rule"></div>
+        <p class="m-quote">"${esc(m.research.quote)}"</p>
+        <p class="m-cite">${esc(m.research.cite)}</p>
+        <button class="btn primary go" hidden>COMPARE US</button>
+      </aside>
+    </section>`);
+  root.append(el);
+  await raf(); el.classList.add('in');
+  const facts = [...el.querySelectorAll('.facts li')];
+  const pins = [...el.querySelectorAll('.pin')];
+  for (let i = 0; i < Math.max(pins.length, facts.length); i++) {
+    pins[i]?.classList.add('closed');
+    facts[i]?.classList.add('in');
+    await sleep(550);
+  }
+  const go = el.querySelector('.go');
+  go.hidden = false; go.focus();
+  await new Promise((r) => go.addEventListener('click', r, { once: true }));
+  el.classList.remove('in');
+  await sleep(400);
+  el.remove();
+
+  // Step 2: presence vs access
+  const c = $(`
+    <section class="screen chart-screen">
+      <article class="ticket chart-ticket">
+        <div class="t-row"><span>PRESENCE VS ACCESS</span><span>ME + MY MENTOR</span></div>
+        <div class="t-rule"></div>
+        <div class="legend">${Object.values(SERIES).map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}<span class="legend-note">hover a dot for the essay line</span></div>
+        <div class="chart-wrap">${chart()}<div class="chart-tip" hidden></div></div>
+        <details class="chart-table"><summary>as a table</summary>
+          <table><thead><tr><th>who</th><th>presence</th><th>access</th></tr></thead><tbody>
+          ${m.points.map((p) => `<tr><td>${esc(p.label)}</td><td>${p.presence > 0.5 ? 'high' : 'low'}</td><td>${p.access > 0.5 ? 'high' : 'low'}</td></tr>`).join('')}
+          </tbody></table></details>
+        <div class="t-rule"></div>
+        <p class="pen excerpt">${esc(m.caption)}</p>
+        <div class="t-actions">
+          <button class="btn read">read this part</button>
+          <button class="btn primary go" hidden>BACK TO THE TABLE</button>
+        </div>
+      </article>
+    </section>`);
+  root.append(c);
+  await raf(); c.classList.add('in');
+  c.querySelector('.read').addEventListener('click', () => openEssay?.(m.para, m.caption));
+  const tip = c.querySelector('.chart-tip'), wrap = c.querySelector('.chart-wrap');
+  c.querySelectorAll('.pt').forEach((g) => {
+    const p = m.points[g.dataset.i];
+    const show = () => {
+      tip.innerHTML = `<b>${esc(p.label)}</b><span class="pen">${esc(p.line)}</span>`;
+      tip.hidden = false;
+      const r = g.querySelector('.dot').getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+      tip.style.left = `${Math.min(r.left - wr.left + 14, wr.width - tip.offsetWidth)}px`;
+      tip.style.top = `${r.top - wr.top + 16}px`;
+    };
+    g.addEventListener('pointerenter', show);
+    g.addEventListener('click', show);
+    g.addEventListener('pointerleave', () => (tip.hidden = true));
+  });
+  // reveal: starting points, then the moves
+  await sleep(700);
+  for (const line of c.querySelectorAll('.move')) {
+    line.classList.add('drawn');
+    await sleep(900);
+    c.querySelector(`.pt[data-i="${Number(line.dataset.pair) + 1}"]`).classList.add('shown');
+    await sleep(500);
+  }
+  const go2 = c.querySelector('.go');
+  go2.hidden = false; go2.focus();
+  await new Promise((r) => go2.addEventListener('click', r, { once: true }));
+  c.classList.remove('in');
+  await sleep(400);
+  c.remove();
 }

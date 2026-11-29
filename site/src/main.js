@@ -8,8 +8,8 @@ import { buildRoom, OUR_TABLE, chair, cup, sidePlate } from './room.js';
 import { makeFigure, makeBackgroundDiner, idle, nod, setGhost } from './people.js';
 import { Food } from './food.js';
 import { UI, TABLE_NO } from './ui.js';
-import { visits, cast } from './story.js';
-import { mapScreen, storefront } from './screens.js';
+import { visits, cast, notes } from './story.js';
+import { mapScreen, storefront, mentorSection } from './screens.js';
 
 const world = new World(document.querySelector('#scene'));
 const uiRoot = document.querySelector('#ui');
@@ -77,14 +77,23 @@ const DISH_NAMES = {
   wraps: 'duck lettuce wraps',
 };
 
-// Clicks in the 3D view: noodles → take a bite; anywhere else → advance dialogue.
+// Clicks in the 3D view: a dish → take a bite of it; anywhere else → advance dialogue.
 let biteWaiter = null;
-world.clickables.push({ object: food.group, onClick: () => takeBite() });
-world.onClick = (hit) => { if (!hit) ui.advance(); };
+food.onServe = (dishes) => {
+  world.clickables = world.clickables.filter((c) => !c.dish);
+  for (const d of dishes) {
+    world.clickables.push({ object: d, dish: true, onClick: () => takeBite(d), note: d === food.noodles ? notes.noodles : null });
+  }
+};
+for (const [key, objs] of Object.entries(room.inspectables)) {
+  for (const object of objs) world.clickables.push({ object, note: notes[key] });
+}
+world.onClick = (hit) => { if (!hit?.onClick) ui.advance(); };
+world.onHover = (hit, x, y) => ui.note(world.look.enabled ? hit?.note : null, x, y);
 ui.onPromptKey = () => takeBite();
 
-async function takeBite() {
-  if (await food.bite()) {
+async function takeBite(dish) {
+  if (await food.bite(dish)) {
     biteWaiter?.();
     biteWaiter = null;
   }
@@ -114,27 +123,50 @@ async function playVisit(v, i) {
   await served;
   await wait(400);
 
-  for (const line of v.lines) {
-    if (line.pause) {
-      ui.hideDialogue();
-      if (line.dim) await dimTo(0.45, 1200);
-      await wait(line.pause);
-      if (line.dim) dimTo(0.2, 1500);
-    } else if (line.bite) {
-      const bitten = new Promise((r) => (biteWaiter = r));
-      await ui.prompt('Click the noodles to take a bite.', bitten);
-      await wait(300);
-    } else {
-      if (companions[line.who]) nod(world, companions[line.who]);
-      await ui.say(line.who, line.text);
-    }
-  }
+  await playLines(v.lines);
   ui.hideDialogue();
+  ui.note(null);
   await wait(500);
   await ui.card(v, i, { last: i === visits.length - 1 });
   world.look.enabled = false;
   await ui.fade(true, 700);
   ui.setTag('');
+}
+
+// Conversation player. Forward: click / space / →. Back: ← (to the previous spoken line).
+// Lines already seen re-show instantly; finished bites and pauses are skipped.
+async function playLines(L) {
+  const seen = new Set();
+  const prevSpoken = (j) => { for (let k = j - 1; k >= 0; k--) if (L[k].who) return k; return -1; };
+  let i = 0;
+  while (i < L.length) {
+    const line = L[i];
+    const canBack = prevSpoken(i) >= 0;
+    if (line.pause) {
+      if (!seen.has(i)) {
+        seen.add(i);
+        ui.hideDialogue();
+        if (line.dim) await dimTo(0.45, 1200);
+        await wait(line.pause);
+        if (line.dim) dimTo(0.2, 1500);
+      }
+      i++;
+    } else if (line.bite) {
+      if (seen.has(i)) { i++; continue; }
+      const bitten = new Promise((r) => (biteWaiter = r));
+      const r = await ui.prompt('Take a bite of something.', bitten, { canBack });
+      if (r === 'back') { biteWaiter = null; i = prevSpoken(i); continue; }
+      seen.add(i);
+      await wait(300);
+      i++;
+    } else {
+      const instant = seen.has(i);
+      if (!instant && companions[line.who]) nod(world, companions[line.who]);
+      seen.add(i);
+      const r = await ui.say(line.who, line.text, { instant, canBack });
+      i = r === 'back' ? prevSpoken(i) : i + 1;
+    }
+  }
 }
 
 async function ending() {
@@ -163,25 +195,43 @@ async function ending() {
   await ui.ending();
 }
 
-async function run() {
-  room.setMood('evening', world.renderer);
-  await ui.title();
-  for (let i = 0; i < visits.length; i++) await playVisit(visits[i], i);
+async function hisSide() {
+  await ui.fade(false, 500);
+  await mentorSection(uiRoot, { openEssay: (p, q) => ui.openEssay(p, q) });
+  await ui.fade(true, 400);
+}
+
+// Visits from index `from` onward; the mentor section sits between visits 4 and 5.
+async function playFrom(from) {
+  for (let i = from; i < visits.length; i++) {
+    await ui.chapter(visits[i], i);
+    await playVisit(visits[i], i);
+    if (visits[i].id === 'mentor') await hisSide();
+  }
   await ending();
 }
 
-// Dev shortcut: ?visit=3 jumps straight to that visit's table; ?visit=end to the ending.
-const jump = new URLSearchParams(location.search).get('visit');
-if (jump) {
-  (async () => {
-    ui.essayBtn.hidden = false;
-    if (jump === 'end') return ending();
-    const i = Number(jump) - 1;
-    for (let k = i; k < visits.length; k++) await playVisit(visits[k], k);
-    await ending();
-  })();
-} else {
-  run();
+// Jumps (menu, keys P/1-5/M/E) reload into a section: ?go=prologue|1..5|mentor|end
+ui.onJump = (key) => {
+  location.href = location.pathname + (key === 'start' ? '' : `?go=${key}`);
+};
+
+async function start() {
+  room.setMood('evening', world.renderer);
+  const go = new URLSearchParams(location.search).get('go');
+  if (!go) await ui.title();
+  ui.essayBtn.hidden = false;
+  if (!go || go === 'prologue') {
+    await ui.prologue();
+    return playFrom(0);
+  }
+  if (go === 'end') return ending();
+  if (go === 'mentor') {
+    await hisSide();
+    return playFrom(visits.findIndex((v) => v.id === 'mentor') + 1);
+  }
+  return playFrom(Math.max(0, Math.min(visits.length - 1, Number(go) - 1)));
 }
+start();
 
 if (import.meta.env.DEV) Object.assign(window, { __world: world, __ui: ui, __food: food });

@@ -21,7 +21,7 @@ export class World {
 
     this.tweens = [];
     this.updaters = [];
-    this.clickables = [];   // { object, onClick, hint }
+    this.clickables = [];   // { object, onClick?, note? }
     this.timer = new THREE.Timer();
 
     // look-around: pointer position offsets yaw/pitch from a base view
@@ -60,7 +60,8 @@ export class World {
     }
     const hit = this.pick();
     this.hovered = hit;
-    this.renderer.domElement.style.cursor = hit ? 'pointer' : 'default';
+    this.renderer.domElement.style.cursor = hit?.onClick ? 'pointer' : 'default';
+    this.onHover?.(hit, e.clientX, e.clientY);
   }
 
   onUp(e) {
@@ -70,6 +71,7 @@ export class World {
     if (moved > 8) return;
     this.setPointer(e);
     const hit = this.pick();
+    if (e.pointerType !== 'mouse') this.onHover?.(hit, e.clientX, e.clientY); // tap shows notes on touch
     this.onClick?.(hit);   // world-level click handler (set by app)
     hit?.onClick?.();
   }

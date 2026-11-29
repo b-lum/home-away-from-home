@@ -31,6 +31,14 @@ function eatFrom(im, k, r) {
   im.instanceMatrix.needsUpdate = true;
 }
 
+// Hide the next still-visible piece; false when the dish is finished.
+function hideOne(pieces) {
+  const p = pieces.find((m) => [].concat(m).every((x) => x.visible));
+  if (!p) return false;
+  [].concat(p).forEach((x) => (x.visible = false));
+  return true;
+}
+
 // Pan-fried noodles with beef gravy, on a glass plate over a white plate.
 function noodles(r) {
   const g = new THREE.Group();
@@ -89,7 +97,7 @@ function noodles(r) {
   }
 
   g.userData = {
-    nest, beef, top, gravy, steam, bites: 0,
+    nest, beef, top, gravy, steam, bites: 0, biteColor: '#e3b452', biteHeight: 0.07,
     pour(world) {
       top.scale.set(0.01, 0.01, 0.01);
       return world.tween(1400, (p) => top.scale.set(p, Math.min(1, p * 1.6), p));
@@ -99,6 +107,7 @@ function noodles(r) {
       eatFrom(nest, 55, r); eatFrom(beef, 4, r); eatFrom(carrot, 2, r); eatFrom(mush, 1, r);
       const k = Math.max(0.15, 1 - this.bites * 0.16);
       top.scale.set(k, k, k);
+      return true;
     },
     update(t) {
       for (const sp of steam) {
@@ -122,8 +131,10 @@ function duck(r) {
   const bed = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.006, 0.12), std('#f2ecd8', { roughness: 0.9 }));
   bed.position.set(-0.02, 0.015, -0.01);
   g.add(bed);
+  const slices = [];
   for (let row = 0; row < 2; row++) for (let i = 0; i < 5; i++) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.014, 0.05), skin);
+    slices.push(s);
     s.position.set(-0.09 + i * 0.037, 0.025, -0.04 + row * 0.052);
     s.rotation.set((r() - 0.5) * 0.2, (r() - 0.5) * 0.2, 0.08);
     s.castShadow = true;
@@ -139,6 +150,7 @@ function duck(r) {
     sc.position.set(0.09 + r() * 0.02, 0.016, 0.03 + i * 0.006); sc.rotation.y = (r() - 0.5) * 0.3;
     g.add(sc);
   }
+  g.userData = { bite: () => hideOne(slices), biteColor: '#7e2f14', biteHeight: 0.04 };
   return g;
 }
 
@@ -152,13 +164,15 @@ function steamer() {
   base.rotation.x = -Math.PI / 2; base.position.y = 0.002;
   g.add(tub, base);
   const bun = std('#fbf8ef', { roughness: 0.9 });
+  const buns = [];
   for (let i = 0; i < 9; i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), bun);
     const a = (i / 8) * Math.PI * 2;
     if (i === 8) b.position.set(0, 0.012, 0); else b.position.set(Math.cos(a) * 0.058, 0.012, Math.sin(a) * 0.058);
     b.scale.set(1, 0.55, 0.8); b.rotation.y = a;
-    g.add(b);
+    g.add(b); buns.push(b);
   }
+  g.userData = { bite: () => hideOne(buns), biteColor: '#fbf8ef', biteHeight: 0.04 };
   return g;
 }
 
@@ -168,6 +182,7 @@ function greens(r) {
   plate.position.y = 0.006; plate.receiveShadow = true;
   g.add(plate);
   const stem = std('#6cbf3e', { roughness: 0.25 }), leaf = std('#21521f', { roughness: 0.4 });
+  const pieces = [];
   for (let i = 0; i < 16; i++) {
     const s = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.12, 3, 8), stem);
     s.position.set((r() - 0.5) * 0.1, 0.02 + r() * 0.03, (r() - 0.5) * 0.1);
@@ -176,8 +191,10 @@ function greens(r) {
     const l = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), leaf);
     l.scale.set(1.2, 0.25, 0.7); l.position.copy(s.position).add(new THREE.Vector3((r() - 0.5) * 0.06, 0.012, (r() - 0.5) * 0.06));
     l.rotation.y = r() * 6;
-    g.add(s, l);
+    g.add(s, l); pieces.push([s, l]);
   }
+  pieces.sort((a, b) => b[0].position.y - a[0].position.y); // eat from the top of the pile
+  g.userData = { bite: () => hideOne(pieces), biteColor: '#5fae3c', biteHeight: 0.05 };
   return g;
 }
 
@@ -194,6 +211,10 @@ function wraps(r) {
   const lettuce = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 1), std('#b9e08d', { roughness: 0.6, flatShading: true }));
   lettuce.position.set(0.07, 0.04, 0.07); lettuce.scale.set(0.8, 0.6, 0.8); lettuce.castShadow = true;
   g.add(lettuce);
+  g.userData = {
+    bite: () => { if ((mince.userData.eaten?.size ?? 0) >= mince.count) return false; eatFrom(mince, 25, r); return true; },
+    biteColor: '#4e2d1a', biteHeight: 0.04,
+  };
   return g;
 }
 
@@ -220,9 +241,9 @@ function chopsticks() {
 const LAYOUT = {
   noodles: [0, 0.08],
   duck: [-0.36, -0.12],
-  greens: [0.36, 0.12],
-  wraps: [0.36, 0.12],
-  steamer: [0.36, -0.18],
+  greens: [0.3, 0.02],
+  wraps: [0.3, 0.02],
+  steamer: [0.42, -0.25],
 };
 
 export class Food {
@@ -248,6 +269,7 @@ export class Food {
   clear() {
     this.group.clear();
     this.noodles = null;
+    this.dishes = [];
     this.resetSticks();
   }
 
@@ -261,13 +283,17 @@ export class Food {
       const obj = make(r);
       obj.position.set(LAYOUT[d][0], 0, LAYOUT[d][1]);
       items.push(obj);
+      obj.userData.kind = d;
       if (d === 'noodles') this.noodles = obj;
       if (d === 'duck') {
         const st = steamer();
         st.position.set(...[LAYOUT.steamer[0], 0, LAYOUT.steamer[1]]);
+        st.userData.kind = 'buns';
         items.push(st);
       }
     }
+    this.dishes = items;
+    this.onServe?.(items);
     for (const obj of items) {
       this.group.add(obj);
       const y0 = 0.35;
@@ -276,12 +302,12 @@ export class Food {
     if (this.noodles) await this.noodles.userData.pour(this.world);
   }
 
-  // Chopsticks reach in, lift a bite toward the camera.
-  async bite() {
-    if (this.busy || !this.noodles) return false;
+  // Chopsticks reach into `dish` (default: noodles), lift a bite toward the camera.
+  async bite(dish = this.noodles ?? this.dishes[0]) {
+    if (this.busy || !dish?.userData.bite) return false;
     this.busy = true;
     const w = this.world, s = this.sticks, cam = w.camera;
-    const plate = new THREE.Vector3().copy(this.noodles.position).add(this.group.position).add(new THREE.Vector3(0, 0.07, 0));
+    const plate = new THREE.Vector3().copy(dish.position).add(this.group.position).add(new THREE.Vector3(0, dish.userData.biteHeight, 0));
     const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
     const mouth = cam.position.clone().add(fwd.multiplyScalar(0.33)).add(new THREE.Vector3(0.02, -0.1, 0));
     const from = s.position.clone();
@@ -290,8 +316,9 @@ export class Food {
     // reach
     await w.tween(450, (p) => { s.position.lerpVectors(from, above, p); s.position.y += Math.sin(p * Math.PI) * 0.08; aim(plate); });
     await w.tween(220, (p) => s.position.lerpVectors(above, plate, p));
-    this.noodles.userData.bite();
-    s.userData.bundle.visible = true;
+    const ate = dish.userData.bite();
+    s.userData.bundle.material.color.set(dish.userData.biteColor);
+    s.userData.bundle.visible = ate;
     // lift toward you
     const lift = s.position.clone();
     await w.tween(550, (p) => { s.position.lerpVectors(lift, mouth, p); s.lookAt(mouth.clone().add(new THREE.Vector3(-0.15, 0.2, -0.4))); });
@@ -299,6 +326,6 @@ export class Food {
     await w.tween(400, (p) => { s.position.lerpVectors(mouth, this.sticksRest, p); });
     this.resetSticks();
     this.busy = false;
-    return true;
+    return ate;
   }
 }
