@@ -41,7 +41,7 @@ export const visits = [
     dishes: ['noodles', 'duck', 'greens'],
     chapter: {
       claim: 'Comfort food stands in for the people you first ate it with.',
-      excerpt: 'It was the first thing I ate with my family after coming to San Diego, its menu was almost identical to the food I\'d eat back in the Bay Area…',
+      excerpt: 'It was the first thing I ate with my family after coming to San Diego, its cuisine was almost identical to the food I\'d eat back in the Bay Area…',
     },
     lines: [
       // DUMMY
@@ -76,7 +76,7 @@ export const visits = [
     },
     lines: [
       // DUMMY
-      { who: 'friend', text: 'Okay, what do you usually order?.' },
+      { who: 'friend', text: 'Okay, what do you usually order?' },
       { who: 'you', text: 'The pan-fried noodles with gravy is pretty good. Lol' },
       { bite: true },
       { who: 'friend', text: 'Wait, you watch F1 too?' },
@@ -106,7 +106,7 @@ export const visits = [
     },
     lines: [
       // DUMMY (except the funeral line, which is real in spirit)
-      { who: 'ex', text: "How are you holding up?" },
+      { who: 'ex', text: 'How are you holding up?' },
       { who: 'ex', text: "So when's the funeral?" },
       { who: 'you', text: 'Next weekend.' },
       { pause: 2600, dim: true },
@@ -142,7 +142,7 @@ export const visits = [
       { who: 'mentor', text: 'So how’s dating at UCSD?' },
       { who: 'you', text: 'I was seeing someone for a while. We broke up a couple weeks ago.' },
       { who: 'mentor', text: 'Ah. Sorry, man.' },
-      { who: 'mentor', text: 'So... Internships. How’s the applying going' },
+      { who: 'mentor', text: 'So... Internships. How’s the applying going?' },
     ],
     card: {
       quote: 'people of various backgrounds interact',
