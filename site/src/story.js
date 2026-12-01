@@ -41,13 +41,13 @@ export const visits = [
     dishes: ['noodles', 'duck', 'greens'],
     chapter: {
       claim: 'Comfort food stands in for the people you first ate it with.',
-      excerpt: 'It was the first thing I ate with my family after coming to San Diego, its cuisine was almost identical to the food I\'d eat back in the Bay Area…',
+      excerpt: 'It was the first thing I ate with my family after coming to San Diego, its menu was almost identical to the food I\'d eat back in the Bay Area…',
     },
     lines: [
       // DUMMY
       { who: 'dad', text: 'Nine hours in the car. I could eat a whole duck.' },
       { who: 'mom', text: 'Good thing somebody on Reddit found this place.' },
-      { who: 'you', text: 'Try the noodles first.' },
+      { who: 'you', text: 'Noodles first.' },
       { bite: true },
       { who: 'mom', text: "...It's just like the place back home in Millbrae." },
       { who: 'dad', text: 'Same crunch. Same gravy.' },
@@ -76,11 +76,11 @@ export const visits = [
     },
     lines: [
       // DUMMY
-      { who: 'friend', text: 'Okay, I trust you. Order for me.' },
-      { who: 'you', text: 'Pan-fried noodles. Non-negotiable.' },
+      { who: 'friend', text: 'Okay, what do you usually order?.' },
+      { who: 'you', text: 'The pan-fried noodles with gravy is pretty good. Lol' },
       { bite: true },
       { who: 'friend', text: 'Wait, you watch F1 too?' },
-      { who: 'you', text: "Since I was a kid. Who's your driver?" },
+      { who: 'you', text: "Since high school. Who's your favorite driver?" },
       { who: 'friend', text: "Lol, he's not on F1 anymore.. Daniel Ricardo. Also these noodles are actually crazy." },
     ],
     card: {
@@ -106,11 +106,11 @@ export const visits = [
     },
     lines: [
       // DUMMY (except the funeral line, which is real in spirit)
-      { who: 'ex', text: "You've been quiet all week." },
+      { who: 'ex', text: "How are you holding up?" },
       { who: 'ex', text: "So when's the funeral?" },
       { who: 'you', text: 'Next weekend.' },
       { pause: 2600, dim: true },
-      { who: 'ex', text: "Eat. You haven't touched your noodles." },
+      { who: 'ex', text: "Come on, eat. The noodles are getting cold." },
       { bite: true },
     ],
     card: {
@@ -136,13 +136,13 @@ export const visits = [
     },
     lines: [
       // DUMMY
-      { who: 'mentor', text: "My company's paying, so order whatever you want." },
-      { who: 'you', text: 'Then we have to get the two-course duck.' },
+      { who: 'mentor', text: "On my company card, don't worry about it. Order whatever you want." },
+      { who: 'you', text: 'Then we can get the two-course duck.' },
       { bite: true },
       { who: 'mentor', text: 'So how’s dating at UCSD?' },
       { who: 'you', text: 'I was seeing someone for a while. We broke up a couple weeks ago.' },
       { who: 'mentor', text: 'Ah. Sorry, man.' },
-      { who: 'mentor', text: 'Okay. Internships. Where are you applying?' },
+      { who: 'mentor', text: 'So... Internships. How’s the applying going' },
     ],
     card: {
       quote: 'people of various backgrounds interact',
