@@ -14,7 +14,7 @@ export const cast = {
   dad:    { name: 'Dad',    shirt: '#2f3e5c', hair: '#2b2b2b', hairStyle: 'short', skin: '#d7b08c' },
   mom:    { name: 'Mom',    shirt: '#8a3b3b', hair: '#1f1a17', hairStyle: 'bob',   skin: '#dcb593' },
   friend: { name: 'Friend', shirt: '#c23b22', hair: '#1c1c1c', hairStyle: 'short', skin: '#d2a77f' },
-  ex:     { name: 'My ex',   shirt: '#a493b8', hair: '#2a211c', hairStyle: 'long',  skin: '#e0bc9a' },
+  ex:     { name: 'Her',     shirt: '#a493b8', hair: '#2a211c', hairStyle: 'long',  skin: '#e0bc9a' },
   mentor: { name: 'Mentor', shirt: '#9fb8d0', hair: '#141414', hairStyle: 'short', skin: '#c99c74' },
   little: { name: 'My little', shirt: '#1f7f86', hair: '#171717', hairStyle: 'short', skin: '#d8ad85' },
 };
@@ -94,8 +94,8 @@ export const visits = [
   {
     id: 'ex',
     label: 'Visit 3 · Sept 2026',
-    with: 'with my ex',
-    short: 'SEPT 2026', withShort: 'my ex', when: 'SEPT 2026',
+    with: 'with her',
+    short: 'SEPT 2026', withShort: 'her', when: 'SEPT 2026',
     trip: 'bus',
     mood: 'overcast',
     seats: ['ex'],
